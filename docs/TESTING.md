@@ -4,7 +4,7 @@
 
 ### 1. Start the Platform
 ```bash
-# From the betting-platform directory
+# From the BettingPlatform directory
 make dev-setup
 make run-all
 ```

@@ -1,4 +1,4 @@
-# Deployment Guide - BCLB Compliant Betting Platform
+# Deployment Guide - BCLB Compliant BettingPlatform
 
 This guide covers the complete deployment process from local development to production, with specific focus on **BCLB (Betting Control and Licensing Board)** requirements for Kenya.
 

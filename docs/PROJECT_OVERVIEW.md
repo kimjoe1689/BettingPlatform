@@ -1,4 +1,4 @@
-# BETTING PLATFORM - COMPLETE PROJECT OVERVIEW
+# BettingPlatform - COMPLETE PROJECT OVERVIEW
 
 ## What You Have
 
@@ -23,7 +23,7 @@ This is a **production-ready betting platform** designed specifically for the Ke
 ## Complete File Structure
 
 ```
-betting-platform/
+BettingPlatform/
 ├── README.md                 # Main documentation
 ├── DEPLOYMENT.md             # Production deployment guide
 ├── API.md                    # Complete API reference
@@ -74,7 +74,7 @@ betting-platform/
 
 ### Option 1: Quick Start (Recommended)
 ```bash
-cd betting-platform
+cd BettingPlatform
 ./quickstart.sh
 ```
 

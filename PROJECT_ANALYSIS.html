@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BettingPlatform 项目深度解析</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#161c24; --panel2:#1c2430; --line:#2a3544; --text:#d6dde6; --muted:#8b97a7;
+    --accent:#4da3ff; --accent2:#7ee0b5; --warn:#ffb454; --bad:#ff6b6b; --good:#5fd38d; --code:#0b0f14;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f8fa; --panel:#ffffff; --panel2:#f0f3f7; --line:#d8dee6; --text:#1f2933; --muted:#5b6776;
+      --accent:#0a6cdc; --accent2:#0f8a5f; --warn:#b36b00; --bad:#c62828; --good:#1a7f45; --code:#f3f5f8; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .layout{display:flex;min-height:100vh}
+  nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;width:270px;flex:0 0 270px;background:var(--panel);border-right:1px solid var(--line);padding:20px 16px}
+  nav h1{font-size:16px;margin:0 0 4px} nav .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  nav ol{list-style:none;margin:0;padding:0;counter-reset:n}
+  nav li{counter-increment:n}
+  nav li a{display:block;padding:5px 8px;border-radius:6px;color:var(--text);font-size:13.5px}
+  nav li a::before{content:counter(n) ". ";color:var(--muted)}
+  nav li a:hover{background:var(--panel2);text-decoration:none}
+  main{flex:1;min-width:0;padding:36px 48px 80px;max-width:1180px}
+  header.hero{background:linear-gradient(135deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:28px 32px;margin-bottom:28px}
+  header.hero h1{margin:0 0 8px;font-size:30px}
+  header.hero p{margin:6px 0;color:var(--muted)}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .badge{background:var(--code);border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:12.5px}
+  section{margin-top:44px;scroll-margin-top:20px}
+  h2{font-size:23px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:17.5px;margin:26px 0 8px;color:var(--accent)}
+  h4{font-size:15px;margin:18px 0 6px;color:var(--accent2)}
+  p{margin:8px 0}
+  code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:12.8px/1.4 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;margin:10px 0}
+  pre code{background:none;border:none;padding:0;font-size:12.8px;line-height:1.6}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .callout{border-left:4px solid var(--accent);background:var(--panel);border-radius:6px;padding:10px 16px;margin:14px 0}
+  .callout.warn{border-color:var(--warn)} .callout.bad{border-color:var(--bad)} .callout.good{border-color:var(--good)}
+  .callout b.t{display:block;margin-bottom:2px}
+  .tag{display:inline-block;font-size:12px;border-radius:5px;padding:0 8px;border:1px solid;white-space:nowrap}
+  .t-ok{color:var(--good);border-color:var(--good)} .t-part{color:var(--warn);border-color:var(--warn)}
+  .t-stub{color:var(--bad);border-color:var(--bad)} .t-lib{color:var(--accent);border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .card h4{margin:0 0 6px;color:var(--text)}
+  .card .n{font-size:26px;font-weight:700;color:var(--accent)}
+  .diagram{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0;overflow:auto}
+  .diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}
+  svg text{fill:var(--text);font:13px -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  svg .mut{fill:var(--muted);font-size:11.5px}
+  svg .box{fill:var(--panel2);stroke:var(--line);stroke-width:1.2}
+  svg .acc{fill:none;stroke:var(--accent);stroke-width:1.6}
+  svg .ln{stroke:var(--muted);stroke-width:1.3;fill:none}
+  svg .dash{stroke-dasharray:5 4}
+  svg .ok{fill:rgba(95,211,141,.15);stroke:var(--good)} svg .st{fill:rgba(255,107,107,.12);stroke:var(--bad)} svg .pt{fill:rgba(255,180,84,.14);stroke:var(--warn)}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+  .steps li{counter-increment:s;position:relative;padding:8px 12px 8px 46px;margin:6px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+  .steps li::before{content:counter(s);position:absolute;left:12px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;text-align:center;line-height:24px;font-size:12.5px;font-weight:700}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:6px 14px}
+  summary{cursor:pointer;font-weight:600;padding:4px 0}
+  .sev{font-weight:700} .s-high{color:var(--bad)} .s-mid{color:var(--warn)} .s-low{color:var(--muted)}
+  footer{margin-top:60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+  @media (max-width:900px){ nav{display:none} main{padding:20px 16px 60px} }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <h1>BettingPlatform 项目解析</h1>
+  <div class="sub">Go 微服务博彩平台 · 代码级分析</div>
+  <ol>
+    <li><a href="#overview">项目概览与真实完成度</a></li>
+    <li><a href="#stack">技术栈与依赖</a></li>
+    <li><a href="#structure">目录结构</a></li>
+    <li><a href="#arch">整体架构</a></li>
+    <li><a href="#services">各服务入口详解</a></li>
+    <li><a href="#middleware">HTTP 中间件链</a></li>
+    <li><a href="#domain">领域模型</a></li>
+    <li><a href="#wallet">钱包：原子资金变动</a></li>
+    <li><a href="#placebet">下注用例 PlaceBet</a></li>
+    <li><a href="#tax">税务引擎</a></li>
+    <li><a href="#fair">Provably Fair 算法</a></li>
+    <li><a href="#crash">Crash 游戏引擎</a></li>
+    <li><a href="#db">数据库与迁移</a></li>
+    <li><a href="#infra">基础设施组件</a></li>
+    <li><a href="#integrations">外部集成</a></li>
+    <li><a href="#modules">扩展业务模块</a></li>
+    <li><a href="#ops">测试、CI/CD 与运维</a></li>
+    <li><a href="#matrix">实现成熟度矩阵</a></li>
+    <li><a href="#issues">已发现的问题与风险</a></li>
+    <li><a href="#run">本地运行与配置</a></li>
+    <li><a href="#roadmap">改进路线图建议</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>BettingPlatform · 项目深度解析</h1>
+  <p>面向肯尼亚 / 尼日利亚 / 加纳市场的多租户博彩平台后端：体育投注、Crash（Aviator 风格）游戏、M-Pesa / Flutterwave 支付、KYC 与监管合规。</p>
+  <p>本文基于对仓库源码的逐文件阅读生成（分析日期 2026-11-27）。<b>注意</b>：分析环境未安装 Go 工具链，因此没有执行 <code>go build / go test</code>，所有结论来自静态阅读。</p>
+  <div class="badges">
+    <span class="badge">Go 1.26.2</span><span class="badge">module: github.com/betting-platform</span>
+    <span class="badge">185 个 Go 文件（含 14 个测试）</span><span class="badge">≈ 2.5 万行（非空行）</span>
+    <span class="badge">5 个服务 + 1 个迁移工具</span><span class="badge">7 个 SQL 迁移</span>
+  </div>
+</header>
+
+<!-- ============ 1 ============ -->
+<section id="overview">
+<h2>1. 项目概览与真实完成度</h2>
+<p><code>BettingPlatform</code> 的目标是一个“Tier-1”博彩平台。代码按<b>整洁架构 / 领域驱动</b>思路组织：<code>internal/core</code> 放与国家无关的领域与用例；<code>internal/tenant</code> 放国家特定适配器（肯尼亚 M-Pesa、尼日利亚/加纳 Flutterwave）；<code>internal/infrastructure</code> 放数据库、Redis、NATS、HTTP、监控等基础设施。</p>
+
+<div class="callout warn"><b class="t">先说结论：README 描述的是“目标”，不是“现状”</b>
+README 与 <code>docs/PROJECT_OVERVIEW.md</code> 把大多数功能标为“Completed / Implemented”。实际阅读代码后可以分成三层：
+<ul style="margin:6px 0 0 18px">
+<li><span class="tag t-ok">真实可用的核心</span> 钱包原子记账、PlaceBet 状态机、税务引擎、Provably Fair 算法、限流 / 中间件 / 健康检查 / 指标 / 优雅停机等基础设施，且都带有测试。</li>
+<li><span class="tag t-lib">已写好但未接线的库</span> JWT、KYC、M-Pesa 回调、Fairness 接口、赔率引擎、Redis 赔率缓存、Flutterwave 适配器、BCLB 合规、Jackpot、虚拟体育等——代码存在，但没有任何 <code>cmd/*</code> 入口把它们装配起来。</li>
+<li><span class="tag t-stub">占位 / 假数据</span> 所有服务的 HTTP 处理器返回硬编码 JSON；WebSocket Hub 只打日志；Settlement 与 Engine 的后台循环只有 <code>TODO</code>；安全审计 / 渗透测试 / GDPR 服务返回写死的示例发现。</li>
+</ul></div>
+
+<div class="grid">
+  <div class="card"><h4>代码规模</h4><div class="n">≈25k</div><div>行 Go 代码，其中测试约 3.6k 行</div></div>
+  <div class="card"><h4>核心业务层</h4><div class="n">3.3k</div><div><code>internal/core</code>：域模型 + 用例</div></div>
+  <div class="card"><h4>基础设施层</h4><div class="n">8.6k</div><div><code>internal/infrastructure</code>：占比最大</div></div>
+  <div class="card"><h4>合规 / 安全 / 传输层</h4><div class="n">6.4k</div><div>security + transport + compliance + admin（多为骨架）</div></div>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="stack">
+<h2>2. 技术栈与依赖</h2>
+<table>
+<tr><th>类别</th><th>选型</th><th>用途 / 代码位置</th></tr>
+<tr><td>语言</td><td>Go 1.26.2</td><td><code>go.mod</code>；使用 <code>log/slog</code>、<code>signal.NotifyContext</code>、泛型等新特性</td></tr>
+<tr><td>HTTP 路由</td><td><code>gorilla/mux</code></td><td>所有 <code>cmd/*</code> 入口；路由模板用于指标标签基数控制</td></tr>
+<tr><td>WebSocket</td><td><code>gorilla/websocket</code></td><td><code>gateway_handlers.go</code>（仅握手 + 欢迎消息）</td></tr>
+<tr><td>数据库</td><td>PostgreSQL（<code>lib/pq</code>，原生 <code>database/sql</code>）</td><td>没有 ORM，全部手写 SQL；金额统一 <code>shopspring/decimal</code> ↔ <code>DECIMAL(15,2)</code></td></tr>
+<tr><td>迁移</td><td><code>golang-migrate/v4</code></td><td><code>cmd/migrate</code> + <code>migrations/*.sql</code></td></tr>
+<tr><td>缓存 / 限流</td><td>Redis（<code>go-redis/v8</code>）</td><td>滑动窗口限流（Lua 脚本）、赔率缓存（未接线）</td></tr>
+<tr><td>消息</td><td>NATS（<code>nats.go</code>，可选 JetStream）</td><td><code>infrastructure/events/bus.go</code>；目前仅 games 服务连接</td></tr>
+<tr><td>认证</td><td><code>golang-jwt/jwt/v5</code></td><td>HS256；<code>auth/jwt.go</code> + <code>middleware.JWTAuth</code>（未挂载）</td></tr>
+<tr><td>KYC</td><td>Smile ID SDK（<code>nutcas3/smileid-go</code>）</td><td><code>infrastructure/kyc/smileid.go</code></td></tr>
+<tr><td>地理围栏</td><td>MaxMind GeoLite2（<code>geoip2-golang</code>）+ CDN 头</td><td><code>middleware/geolocation.go</code>、<code>maxmind.go</code></td></tr>
+<tr><td>可观测性</td><td>Prometheus、OpenTelemetry（OTLP/Jaeger）、slog</td><td><code>metrics/</code>、<code>tracing/</code>、<code>logging/</code></td></tr>
+<tr><td>测试</td><td><code>testify</code>、<code>testcontainers-go</code>（postgres）、k6</td><td>单元 / 集成 / 契约 / e2e / 压测</td></tr>
+<tr><td>部署</td><td>Docker（多阶段 + distroless）、docker-compose、GitHub Actions</td><td><code>deployments/docker/Dockerfile</code>、<code>.github/workflows/*</code></td></tr>
+</table>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="structure">
+<h2>3. 目录结构</h2>
+<pre><code>BettingPlatform/
+├── cmd/                         # 可执行入口（每个目录一个 main）
+│   ├── gateway/   wallet/   engine/   games/   settlement/
+│   └── migrate/                 # golang-migrate 命令行封装
+├── internal/
+│   ├── core/                    # 与国家无关的核心
+│   │   ├── domain/              # User / Wallet / Transaction / Bet / Game / Match / Payment
+│   │   └── usecase/
+│   │       ├── place_bet*.go    # 下注状态机 + 校验
+│   │       ├── provably_fair.go # Bustabit 风格公平算法
+│   │       ├── tax/             # 国家税制引擎
+│   │       ├── wallet/          # 原子钱包服务
+│   │       ├── odds/            # 赔率引擎（接口：Provider / Cache / EventBus）
+│   │       └── games/           # Crash 引擎（actor 式单 goroutine 管理）
+│   ├── infrastructure/
+│   │   ├── config/ database/ server/ logging/ metrics/ tracing/
+│   │   ├── http/                # 各服务 handler + health + middleware
+│   │   ├── ratelimit/           # Redis 限流器（Lua 滑动窗口）
+│   │   ├── repository/postgres/ # 全部 Postgres 仓储
+│   │   ├── events/ (NATS)  storage/ (Redis)  websocket/ (Hub)
+│   │   ├── auth/ (JWT)  kyc/ (Smile ID)  validation/  id/ (Snowflake 风格 ID)
+│   ├── tenant/                  # 国家适配器：ke(M-Pesa) ng/gh(Flutterwave)
+│   ├── odds/                    # 外部赔率源：sportradar、genius
+│   ├── sports/                  # live（实时投注）、edit（改单）
+│   ├── jackpots/  virtualsports/  admin/  communications/africastalking/
+│   ├── compliance/bclb/         # 肯尼亚 BCLB 合规规则
+│   ├── security/                # audit / pentest / gdpr / responsiblegaming
+│   └── transport/http/          # admin / compliance / security / live / edit 的 net/http 处理器
+├── migrations/                  # 7 组 up/down SQL
+├── scripts/schema.sql           # 早期整体 schema（与 migrations 并存）
+├── deployments/docker/Dockerfile
+├── monitoring/                  # prometheus alerts、grafana、datadog 面板
+├── loadtests/k6/                # k6 压测脚本
+├── test/{contract,e2e,integration}
+├── docs/                        # API / DEPLOYMENT / TESTING / PROJECT_OVERVIEW
+├── docker-compose.yml  Makefile  .env.example  .golangci.yml</code></pre>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="arch">
+<h2>4. 整体架构</h2>
+<h3>4.1 设计中的服务拓扑</h3>
+<div class="diagram">
+<svg viewBox="0 0 900 400" width="900" role="img" aria-label="服务拓扑">
+  <rect class="box" x="300" y="14" width="300" height="50" rx="10"/><text x="450" y="36" text-anchor="middle">API Gateway（:8080）</text><text class="mut" x="450" y="54" text-anchor="middle">限流 · 地理围栏 · CORS · 追踪（路由未实现）</text>
+  <g>
+    <rect class="box" x="40"  y="130" width="170" height="60" rx="10"/><text x="125" y="155" text-anchor="middle">Wallet</text><text class="mut" x="125" y="173" text-anchor="middle">/internal/v1/wallets/*</text>
+    <rect class="box" x="250" y="130" width="170" height="60" rx="10"/><text x="335" y="155" text-anchor="middle">Engine</text><text class="mut" x="335" y="173" text-anchor="middle">/internal/v1/odds/*</text>
+    <rect class="box" x="480" y="130" width="170" height="60" rx="10"/><text x="565" y="155" text-anchor="middle">Games</text><text class="mut" x="565" y="173" text-anchor="middle">/api/v1/games/crash/*</text>
+    <rect class="box" x="690" y="130" width="170" height="60" rx="10"/><text x="775" y="155" text-anchor="middle">Settlement</text><text class="mut" x="775" y="173" text-anchor="middle">/internal/v1/settlements/*</text>
+  </g>
+  <path class="ln dash" d="M450 64 L125 130"/><path class="ln dash" d="M450 64 L335 130"/><path class="ln dash" d="M450 64 L565 130"/><path class="ln dash" d="M450 64 L775 130"/>
+  <rect class="box" x="100" y="260" width="700" height="46" rx="10"/><text x="450" y="280" text-anchor="middle">PostgreSQL（共享库 · 表内 country_code 区分租户）</text><text class="mut" x="450" y="297" text-anchor="middle">五个服务直连同一数据库，而不是通过 HTTP 互相调用</text>
+  <path class="ln" d="M125 190 L125 260"/><path class="ln" d="M335 190 L335 260"/><path class="ln" d="M565 190 L565 260"/><path class="ln" d="M775 190 L775 260"/>
+  <rect class="box" x="140" y="340" width="150" height="40" rx="8"/><text x="215" y="364" text-anchor="middle">Redis（限流/缓存）</text>
+  <rect class="box" x="375" y="340" width="150" height="40" rx="8"/><text x="450" y="364" text-anchor="middle">NATS（事件总线）</text>
+  <rect class="box" x="610" y="340" width="170" height="40" rx="8"/><text x="695" y="364" text-anchor="middle">外部：M-Pesa / Smile ID …</text>
+  <path class="ln dash" d="M215 340 L300 306"/><path class="ln dash" d="M450 340 L450 306"/><path class="ln dash" d="M695 340 L600 306"/>
+</svg>
+</div>
+<p>虚线表示“设计意图”。实际代码里，Gateway 尚无任何业务路由，也没有把请求转发到其他服务；各服务各自监听端口并直连数据库。</p>
+
+<h3>4.2 分层依赖方向</h3>
+<div class="diagram">
+<svg viewBox="0 0 860 210" width="860" role="img" aria-label="分层">
+  <rect class="box" x="20" y="14" width="820" height="40" rx="8"/><text x="430" y="39" text-anchor="middle">cmd/*  —  组合根：加载配置、创建依赖、装配路由、启动 HTTP</text>
+  <rect class="box" x="20" y="68" width="820" height="40" rx="8"/><text x="430" y="93" text-anchor="middle">internal/infrastructure/http · transport/http  —  HTTP 适配层（handler / middleware）</text>
+  <rect class="box" x="20" y="122" width="820" height="40" rx="8"/><text x="430" y="147" text-anchor="middle">internal/core/usecase  —  业务用例（PlaceBet / Wallet / Tax / ProvablyFair / Crash / Odds）</text>
+  <rect class="box" x="20" y="176" width="400" height="30" rx="8"/><text x="220" y="196" text-anchor="middle">core/domain —— 实体与规则</text>
+  <rect class="box" x="440" y="176" width="400" height="30" rx="8"/><text x="640" y="196" text-anchor="middle">infrastructure/repository · tenant · odds ——外部世界</text>
+</svg>
+</div>
+<p>用例层通过<b>小接口</b>依赖外部（例如 <code>GameRepository</code>、<code>BetInserter</code>、<code>OddsProvider</code>、<code>WebSocketHub</code>），具体实现由 <code>repository/postgres</code>、<code>websocket.Hub</code> 等提供，这使得单元测试可以用 fake 替换。</p>
+
+<h3>4.3 多租户</h3>
+<ul>
+<li>数据层：几乎每张业务表带 <code>country_code VARCHAR(2)</code>（<code>bets / transactions / games / matches</code>），用户表也有 <code>country_code / currency</code>。</li>
+<li>业务层：<code>tax.Engine</code> 按国家码查 <code>Regime</code>；<code>PlaceBetInput.CountryCode</code> 一路传到钱包流水。</li>
+<li>适配层：<code>internal/tenant/{ke,ng,gh}</code> 各自封装支付供应商。</li>
+</ul>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="services">
+<h2>5. 各服务入口详解（<code>cmd/*</code>）</h2>
+<p>五个服务的 <code>main.go</code> 结构高度相似：<code>config.LoadFromFile(".env")</code> → <code>logging.Setup</code> → 构建依赖 → <code>mux.Router</code> + 中间件 → 注册路由 → <code>server.RunHTTP</code>（SIGINT/SIGTERM 触发 15 秒优雅停机）。端口全部来自 <code>SERVICE_PORT</code>（默认 8080，多服务同机运行需分别设置）。</p>
+<table>
+<tr><th>服务</th><th>依赖</th><th>实际注册的路由</th><th>后台任务</th><th>状态</th></tr>
+<tr><td><b>gateway</b></td><td>Redis（必需，失败即退出）、MaxMind（可选）、OTel</td><td><code>/healthz</code> <code>/readyz</code> <code>/metrics</code>。代码注释：<i>“Gateway handlers will be added when implemented”</i></td><td>—</td><td><span class="tag t-stub">空壳</span></td></tr>
+<tr><td><b>wallet</b></td><td>Postgres、Redis、MaxMind、OTel</td><td><code>GET /internal/v1/wallets/{userId}</code>、<code>/balance</code>、<code>/transactions</code>；<code>POST …/debit</code>、<code>…/credit</code></td><td>—</td><td><span class="tag t-stub">桩（硬编码 JSON）</span></td></tr>
+<tr><td><b>engine</b></td><td>Postgres、Redis、MaxMind</td><td><code>POST /internal/v1/odds/sync</code>、<code>/odds/calculate</code>；<code>GET /odds/live</code></td><td>每 5s <code>syncOddsFromProvider</code>（仅 debug 日志，<code>TODO</code>）</td><td><span class="tag t-stub">桩</span></td></tr>
+<tr><td><b>games</b></td><td>Postgres、Redis、NATS（必需）、MaxMind、<code>CrashGameEngine</code></td><td><code>GET /api/v1/games/crash/current|history</code>；<code>POST /api/v1/games/crash/bet</code>；<code>/ws/games/{gameId}</code></td><td><code>go hub.Run()</code>；<code>go engine.StartGame(ctx)</code></td><td><span class="tag t-part">引擎真实，HTTP 为桩，且未真正启动（见 §12、§19）</span></td></tr>
+<tr><td><b>settlement</b></td><td>Postgres、Redis、MaxMind</td><td><code>GET /internal/v1/settlements/pending|{id}</code>；<code>POST …/process</code></td><td>每 10s <code>runSettlementProcessor</code>（仅 <code>TODO</code> + debug 日志）</td><td><span class="tag t-stub">桩</span></td></tr>
+<tr><td><b>migrate</b></td><td>Postgres</td><td>CLI：<code>-action up|down|version</code>、<code>-steps N</code>、<code>-dir</code></td><td>—</td><td><span class="tag t-ok">可用</span></td></tr>
+</table>
+
+<h3>5.1 启动顺序（以 games 为例）</h3>
+<ol class="steps">
+<li>加载 <code>.env</code> 与环境变量 → <code>logging.Setup(level, format)</code>。</li>
+<li>创建 WebSocket <code>Hub</code> 并 <code>go hub.Run()</code>；创建 <code>ProvablyFairService</code>。</li>
+<li>连接 Postgres（连接池：默认 25 open / 5 idle / 5 分钟生命周期）。</li>
+<li>构造 <code>GameRepository</code>、<code>GameBetRepository</code>、<code>wallet.Service</code>、<code>tax.Default()</code>（仅 KE 税制）。</li>
+<li>连接 NATS（<code>events.Connect</code>），失败即退出（但之后并未使用 eventBus）。</li>
+<li>创建 <code>CrashGameEngine</code>，<code>go engine.StartGame(ctx)</code>。</li>
+<li>装配中间件、Redis 限流、健康检查（Postgres + Redis 限流器）、注册路由、启动服务器。</li>
+</ol>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="middleware">
+<h2>6. HTTP 中间件链</h2>
+<p>gorilla/mux 的 <code>r.Use</code> 按注册顺序形成洋葱模型（先注册的在最外层）。以 wallet 为例：</p>
+<div class="diagram">
+<svg viewBox="0 0 880 90" width="880" role="img">
+  <g font-size="12">
+  <rect class="box" x="6" y="20" width="96" height="46" rx="8"/><text x="54" y="48" text-anchor="middle">Tracing</text>
+  <rect class="box" x="116" y="20" width="96" height="46" rx="8"/><text x="164" y="48" text-anchor="middle">RequestID</text>
+  <rect class="box" x="226" y="20" width="96" height="46" rx="8"/><text x="274" y="48" text-anchor="middle">Recovery</text>
+  <rect class="box" x="336" y="20" width="96" height="46" rx="8"/><text x="384" y="48" text-anchor="middle">Logging</text>
+  <rect class="box" x="446" y="20" width="96" height="46" rx="8"/><text x="494" y="48" text-anchor="middle">CORS</text>
+  <rect class="box" x="556" y="20" width="96" height="46" rx="8"/><text x="604" y="48" text-anchor="middle">Metrics</text>
+  <rect class="box" x="666" y="20" width="96" height="46" rx="8"/><text x="714" y="48" text-anchor="middle">Geo 围栏</text>
+  <rect class="box" x="776" y="20" width="96" height="46" rx="8"/><text x="824" y="48" text-anchor="middle">限流→Handler</text>
+  </g>
+</svg>
+</div>
+<table>
+<tr><th>中间件</th><th>位置</th><th>行为要点</th></tr>
+<tr><td>Tracing</td><td><code>tracing/middleware.go</code></td><td>OTel span；gateway、wallet 启用，engine/games/settlement 未启用</td></tr>
+<tr><td>RequestID</td><td><code>middleware.go</code></td><td>复用或生成 <code>X-Request-ID</code>，写入 context 与响应头</td></tr>
+<tr><td>Recovery</td><td><code>middleware.go</code></td><td>捕获 panic，记录堆栈，返回 500 JSON</td></tr>
+<tr><td>Logging</td><td><code>middleware.go</code></td><td>请求结束后输出 method / path / status / size / 耗时 / UA</td></tr>
+<tr><td>CORS</td><td><code>middleware.go</code></td><td>只在 <code>Origin</code> 与白名单<b>完全相等</b>时回写 <code>Allow-Origin</code>；OPTIONS 直接 204</td></tr>
+<tr><td>Metrics</td><td><code>metrics/metrics.go</code></td><td>每服务独立 Prometheus Registry；<code>betting_http_requests_total</code>、<code>request_duration_seconds</code>、<code>in_flight_requests</code>；标签用路由模板避免高基数</td></tr>
+<tr><td>Geolocation</td><td><code>geolocation.go</code></td><td>先读 <code>CF-IPCountry</code>，无则用 MaxMind 解析 IP；不在白名单返回 <b>451</b>；<b>无法解析国家时放行</b>（fail-open）</td></tr>
+<tr><td>限流</td><td><code>middleware/rate_limiter.go</code> 或 <code>ratelimit/middleware.go</code></td><td>基于 Redis；Redis 出错时 fail-open；返回 <code>X-RateLimit-*</code>、<code>Retry-After</code>；通过 <code>ProxyValidator</code> 防止伪造 <code>X-Forwarded-For</code></td></tr>
+<tr><td>JWTAuth</td><td><code>middleware.go</code></td><td>解析 Bearer token，把 claims 放入 context；<b>目前没有任何服务挂载它</b></td></tr>
+</table>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="domain">
+<h2>7. 领域模型（<code>internal/core/domain</code>）</h2>
+<table>
+<tr><th>文件</th><th>核心类型</th><th>要点</th></tr>
+<tr><td><code>user.go</code></td><td><code>User</code>、<code>UserStatus</code></td><td>手机号为肯尼亚主标识；含 KYC（<code>NationalID / KRAPin / IsVerified</code>）与负责任博彩字段（<code>SelfExcluded(Until)</code>、<code>DailyDepositLimit</code>）。<code>CanPlaceBet()</code>：状态必须 ACTIVE、不在自我排除期内、<b>必须已通过 KYC</b>。</td></tr>
+<tr><td><code>transaction.go</code></td><td><code>Wallet</code>、<code>Transaction</code></td><td>钱包带 <code>Version</code>（乐观锁）、<code>BonusBalance</code>、当日存款额；流水带 <code>BalanceBefore/After</code> 快照与 <code>ReferenceID/Type</code>、支付渠道信息。类型：DEPOSIT / WITHDRAWAL / BET_PLACED / BET_WON / BET_REFUND / BONUS / TAX_DEDUCTION。</td></tr>
+<tr><td><code>bet.go</code></td><td><code>Bet</code>、<code>Selection</code>、<code>SportBet</code></td><td>三种玩法：SINGLE / MULTI（串关）/ SYSTEM；状态 PENDING/WON/LOST/VOID/CASHED_OUT。<code>SportBet</code> 是单关体育投注的另一套表示（string 型 ID）。</td></tr>
+<tr><td><code>game.go</code></td><td><code>Game</code>、<code>GameBet</code></td><td>Crash 一局：<code>ServerSeed</code>（JSON 隐藏）、<code>ServerSeedHash</code>（公开）、<code>CrashPoint</code>、状态 WAITING/RUNNING/CRASHED；<code>GameBet</code> 含 <code>CashoutAt</code>（自动兑现倍数）。</td></tr>
+<tr><td><code>match.go</code></td><td><code>Match / Market / Outcome</code></td><td>赛事 → 盘口 → 选项三层；7 种盘口类型（胜平负、让球、大小球、双方进球、波胆、首位进球者、半全场）。</td></tr>
+<tr><td><code>payment.go</code></td><td><code>Payment</code> 与各类状态枚举</td><td>通用支付实体，<code>MarkCompleted / MarkFailed / MarkCancelled</code>。</td></tr>
+</table>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="wallet">
+<h2>8. 钱包：原子资金变动（<code>core/usecase/wallet</code>）</h2>
+<p>所有余额变动都通过 <code>wallet.Service</code>，一次变动 = 一个 <code>Movement</code>（金额带符号：正为入账、负为扣款）。<code>ApplyTx</code> 在调用方提供的事务里完成以下步骤：</p>
+<ol class="steps">
+<li><code>SELECT … FROM wallets WHERE user_id=$1 <b>FOR UPDATE</b></code>：行级悲观锁，同时读出 <code>balance</code> 与 <code>version</code>。</li>
+<li>计算 <code>newBalance = balance + amount</code>；若为负，返回 <code>ErrInsufficientFunds</code>。</li>
+<li><code>UPDATE wallets SET balance=…, version=version+1 WHERE id=$3 <b>AND version=$4</b></code>：乐观锁二次保护；影响行数为 0 返回 <code>ErrOptimisticConflict</code>。</li>
+<li>写入 <code>transactions</code> 审计行（<code>balance_before / balance_after</code>、<code>reference_*</code>、<code>provider_*</code>、<code>country_code</code>）。</li>
+<li>事务提交由调用方决定。这样“下注”可以把扣款与插入投注放在同一个事务里。</li>
+</ol>
+<pre><code>// Apply：自己开事务（ReadCommitted）；ApplyTx：复用调用方事务
+type DBTX interface {
+    ExecContext(ctx, query, args...) (sql.Result, error)
+    QueryRowContext(ctx, query, args...) *sql.Row
+}
+svc.Credit(ctx, userID, amount, Movement{...})   // amount 必须 &gt; 0
+svc.Debit (ctx, userID, amount, Movement{...})
+svc.Balance(ctx, userID) → (balance, bonus, err)</code></pre>
+<div class="callout"><b class="t">设计亮点</b>
+<code>FOR UPDATE</code> 已足以串行化同一钱包；<code>version</code> 校验是“防御性”的第二道防线，也让只读方可以基于版本做乐观并发控制。<code>DBTX</code> 抽象使钱包逻辑既能跑在 <code>*sql.Tx</code> 上，也方便测试。</div>
+<div class="callout warn"><b class="t">注意</b>
+Crash 游戏仓储（<code>game_bet_transaction.go</code>）没有复用 <code>wallet.Service</code>，而是直接写 <code>UPDATE wallets SET balance = balance - $1 … WHERE balance >= $1</code>，既<b>不递增 <code>version</code></b>，也不走统一入口，见 §19。</div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="placebet">
+<h2>9. 下注用例 PlaceBet（<code>core/usecase/place_bet.go</code>）</h2>
+<p>文档称其为 “validate → reserve funds → persist → (later) settle” 状态机。<code>Execute(ctx, PlaceBetInput)</code> 流程：</p>
+<div class="diagram">
+<svg viewBox="0 0 900 150" width="900" role="img">
+  <g font-size="12.5">
+  <rect class="box" x="10"  y="30" width="130" height="60" rx="8"/><text x="75"  y="55" text-anchor="middle">1 加载用户</text><text class="mut" x="75" y="73" text-anchor="middle">CanPlaceBet()</text>
+  <rect class="box" x="160" y="30" width="130" height="60" rx="8"/><text x="225" y="55" text-anchor="middle">2 校验下注</text><text class="mut" x="225" y="73" text-anchor="middle">限额 / 选项数</text>
+  <rect class="box" x="310" y="30" width="130" height="60" rx="8"/><text x="375" y="55" text-anchor="middle">3 计算投注税</text><text class="mut" x="375" y="73" text-anchor="middle">ApplyStakeTax</text>
+  <rect class="box" x="460" y="30" width="130" height="60" rx="8"/><text x="525" y="55" text-anchor="middle">4 总赔率</text><text class="mut" x="525" y="73" text-anchor="middle">按净本金算潜在奖金</text>
+  <rect class="box ok" x="610" y="30" width="140" height="60" rx="8"/><text x="680" y="55" text-anchor="middle">5 单事务</text><text class="mut" x="680" y="73" text-anchor="middle">扣净本金 + 扣税 + 写 bets</text>
+  <rect class="box" x="770" y="30" width="120" height="60" rx="8"/><text x="830" y="55" text-anchor="middle">Commit</text><text class="mut" x="830" y="73" text-anchor="middle">失败全部回滚</text>
+  </g>
+  <path class="ln" d="M140 60 L160 60"/><path class="ln" d="M290 60 L310 60"/><path class="ln" d="M440 60 L460 60"/><path class="ln" d="M590 60 L610 60"/><path class="ln" d="M750 60 L770 60"/>
+</svg>
+</div>
+<ul>
+<li><b>校验</b>（<code>place_bet_validation.go</code>）：默认最小 10、最大 100,000；至少 1 个选项；SINGLE 必须恰好 1 个选项。错误：<code>ErrUserNotEligible / ErrInvalidBet / ErrStakeTooLow / ErrStakeTooHigh</code>。</li>
+<li><b>赔率</b>：SINGLE 取第一项赔率；MULTI / SYSTEM 目前都是各选项赔率连乘（SYSTEM 的“部分命中”逻辑尚未实现，文档注释自称 simplified）。</li>
+<li><b>潜在奖金</b> = 净本金（毛本金 − 投注税）× 总赔率，四舍五入 2 位。</li>
+<li><b>两条流水</b>：<code>BET_PLACED</code>（净本金，负数）和 <code>TAX_DEDUCTION</code>（税额，负数，仅当 &gt; 0），都引用同一个 bet ID，审计清晰。两者合计 = 毛本金。</li>
+<li><b>落库</b>：<code>BetRepository.InsertTx</code> 在同一个 <code>*sql.Tx</code> 内写入 <code>bets</code>；只要任一步失败，<code>defer tx.Rollback()</code> 保证不会出现“扣了钱却没有投注”。</li>
+</ul>
+<div class="callout warn"><b class="t">未覆盖的部分</b>
+<code>bet_selections</code> 表在 Go 代码里没有任何写入；用例没有调用 BCLB 合规服务（日/周/月限额、冷静期等）；实时赔率校验也没有接入。</div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="tax">
+<h2>10. 税务引擎（<code>core/usecase/tax</code>）</h2>
+<p>引擎持有 <code>map[国家码]Regime</code>，使用 <code>decimal</code> 做金额计算，避免浮点误差。<code>tax.Default()</code> 只注册了肯尼亚：</p>
+<table>
+<tr><th>字段</th><th>KE 默认值</th><th>含义</th></tr>
+<tr><td><code>StakeTaxRate</code></td><td>0.15</td><td>下注时从本金扣除的消费税 / GGR 税</td></tr>
+<tr><td><code>WinningsTaxRate</code></td><td>0.20</td><td>对“奖金部分”征收的预扣税（WHT）</td></tr>
+<tr><td><code>WinningsThreshold</code></td><td>0</td><td>免税额；0 表示全部奖金征税</td></tr>
+</table>
+<p><code>New()</code> 会校验税率必须位于 [0,1)，阈值不能为负。接口：</p>
+<ul>
+<li><code>ApplyStakeTax(country, gross)</code> → <code>{GrossStake, StakeTax, NetStake}</code>；负数本金报错，未知国家报 <code>ErrUnknownCountry</code>。</li>
+<li><code>ApplyPayoutTax(country, grossPayout, stake)</code> → <code>{Winnings, TaxableAmount, WinningsTax, NetPayout}</code>；奖金 = 总返还 − 本金，小于 0 记为 0。</li>
+</ul>
+<h4>计算示例（KES，赔率 2.5）</h4>
+<pre><code>毛本金 1000
+  投注税 = 1000 × 15%        = 150
+  净本金 = 1000 − 150        = 850
+  潜在奖金(返还) = 850 × 2.5 = 2125
+
+若中奖，调用 ApplyPayoutTax("KE", gross=2125, stake=1000)：
+  奖金   = 2125 − 1000       = 1125
+  预扣税 = 1125 × 20%        = 225
+  净派彩 = 2125 − 225        = 1900</code></pre>
+<div class="callout warn"><b class="t">注意</b>
+NG / GH 没有税制配置，在 PlaceBet 中会得到 <code>unknown country code</code> 错误；<code>domain.Bet.CalculateTax</code> 另有一份硬编码的 20% 逻辑，与引擎重复，且默认税率配置（<code>TAX_*</code> 环境变量）并没有被引擎使用。</div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="fair">
+<h2>11. Provably Fair 算法（<code>core/usecase/provably_fair.go</code>）</h2>
+<p>采用 Bustabit 风格的“承诺—揭示”方案，使玩家可以事后独立验证每局崩盘点：</p>
+<ol class="steps">
+<li>每局开始前用 <code>crypto/rand</code> 生成 32 字节 <b>serverSeed</b>。</li>
+<li>公开 <code>sha256(serverSeed)</code> 作为承诺（<code>ServerSeedHash</code>），此时玩家看不到种子。</li>
+<li>结算时计算 <code>HMAC_SHA256(key=serverSeed, msg="&lt;round&gt;:&lt;clientSeed&gt;")</code>。</li>
+<li><b>即时爆炸</b>：取摘要最后 4 字节模 100，若 &lt; 3（<code>HouseEdgePercent</code>），崩盘点固定为 1.00x。</li>
+<li>否则取前 52 位得到 <code>r ∈ [0, 2⁵²)</code>，崩盘点 = <code>⌊2⁵² / r × 100⌋ / 100</code>，限制在 [1.00, 10000.00]。</li>
+<li>局后公开 serverSeed，玩家重新哈希并比对承诺，再用同样公式复算崩盘点。</li>
+</ol>
+<p>由于 <code>r</code> 均匀分布，<code>P(crash ≥ x) = 1/x</code>，再叠加 3% 的即时爆炸，得到约 3% 的庄家优势。对外接口在 <code>fairness_handlers.go</code>：<code>POST /api/fairness/commitment</code>（给定种子返回哈希）、<code>POST /api/fairness/verify</code>（复算并比较），测试覆盖在 <code>provably_fair_test.go</code>。</p>
+<div class="callout warn"><b class="t">细节</b>
+引擎创建局时传入的 <code>clientSeed</code> 是空字符串（<code>CalculateCrashPoint(seed, "", round)</code>），也就是没有玩家参与的随机性——这削弱了“玩家可影响种子”的公平性论证。庄家优势还存在三个互不一致的数值：代码常量 3%、<code>CRASH_HOUSE_EDGE</code> 配置默认 0.05、<code>.env.example</code> 为 0.01，实际生效的只有代码常量。</div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="crash">
+<h2>12. Crash 游戏引擎（<code>core/usecase/games</code>）</h2>
+<h3>12.1 并发模型：单 goroutine“管理者”</h3>
+<p><code>CrashGameEngine</code> 采用 actor 式设计：所有对状态有副作用的操作都通过 channel 发给同一个管理 goroutine（<code>Run</code>）串行处理，避免加锁竞态：</p>
+<div class="diagram">
+<svg viewBox="0 0 900 190" width="900" role="img">
+  <rect class="box" x="10" y="20" width="180" height="40" rx="8"/><text x="100" y="45" text-anchor="middle">PlaceBet() → betChan</text>
+  <rect class="box" x="10" y="75" width="180" height="40" rx="8"/><text x="100" y="100" text-anchor="middle">Cashout() → cashoutChan</text>
+  <rect class="box" x="10" y="130" width="180" height="40" rx="8"/><text x="100" y="155" text-anchor="middle">START/CRASH/STOP → commandChan</text>
+  <rect class="box acc" x="290" y="45" width="230" height="95" rx="12"/><text x="405" y="80" text-anchor="middle">Run() 管理 goroutine</text><text class="mut" x="405" y="100" text-anchor="middle">select { bet | cashout | cmd | tick }</text><text class="mut" x="405" y="118" text-anchor="middle">串行修改 currentGame</text>
+  <path class="ln" d="M190 40 L290 75"/><path class="ln" d="M190 95 L290 95"/><path class="ln" d="M190 150 L290 115"/>
+  <rect class="box" x="640" y="20" width="240" height="40" rx="8"/><text x="760" y="45" text-anchor="middle">gameRepo / betRepo（Postgres）</text>
+  <rect class="box" x="640" y="75" width="240" height="40" rx="8"/><text x="760" y="100" text-anchor="middle">hub.BroadcastGameState</text>
+  <rect class="box" x="640" y="130" width="240" height="40" rx="8"/><text x="760" y="155" text-anchor="middle">tax / wallet（自动兑现入账）</text>
+  <path class="ln" d="M520 75 L640 40"/><path class="ln" d="M520 95 L640 95"/><path class="ln" d="M520 115 L640 150"/>
+</svg>
+</div>
+<p>每个请求带一个响应 channel（<code>BetRequest.Resp</code> / <code>CashoutRequest.Resp</code>），调用方等待最多 5 秒；最新状态用 <code>atomic.Value</code> 存储以支持无锁读（<code>getGameState</code>）。</p>
+
+<h3>12.2 一局的生命周期</h3>
+<ol class="steps">
+<li><b>START</b>：<code>startGameInternal</code> → 轮次 +1 → <code>createGame</code>（生成种子、哈希、崩盘点，写入 <code>games</code>）→ 启动 <code>gameLoop</code> → 广播初始状态。</li>
+<li><b>tick</b>（默认 100ms）：计算当前倍数；检查自动兑现；构造 <code>GameState</code> 并广播。倍数公式 <code>1.0 + 0.1 × 已过秒数</code>（线性）。</li>
+<li><b>下注</b>：<code>handlePlaceBet</code> → <code>CreateBetWithWalletUpdate</code>（单事务：扣钱包 + 写 <code>game_bets</code> + 写流水）。</li>
+<li><b>兑现</b>：手动 <code>handleCashout</code>（<code>AtomicCashout</code>，用 <code>WHERE status='ACTIVE'</code> 防重复）；自动 <code>checkAutoCashouts</code>（扣 KE 预扣税后调用 <code>AtomicAutoCashoutWithCredit</code>，一个事务内“标记兑现 + 钱包入账 + 写流水”）。</li>
+<li><b>CRASH</b>：<code>crashGame</code> 置状态、广播崩盘；<code>settleBets</code> 把仍 ACTIVE 的投注标记为 LOST。</li>
+</ol>
+
+<div class="callout bad"><b class="t">阅读源码发现：这一块目前无法按预期跑起来</b>
+<ul style="margin:6px 0 0 18px">
+<li><b>管理循环从未启动</b>：<code>cmd/games/main.go</code> 只调用了 <code>go engine.StartGame(ctx)</code>，它仅把 <code>"START"</code> 投进 <code>commandChan</code>；全仓库没有任何地方调用 <code>engine.Run(ctx)</code>，所以命令无人消费，一局都不会开始，下注/兑现请求也会超时。</li>
+<li><b>倍数量纲不一致</b>：线性倍数从 1.0 起步，但 <code>tick</code> 用 <code>maxOdds = CrashPoint / 100</code>（例如 2.45 → 0.0245）做比较，会立即判定崩盘；而 <code>gameLoop</code> 的 <code>shouldCrash</code> 又直接用 <code>CrashPoint</code> 比较，两处口径不同。</li>
+<li><b><code>tick</code> 被两处驱动</b>：既在 <code>Run</code> 里被 <code>time.After</code> 触发，又在 <code>gameLoop</code> 的 ticker 里触发；同一管理 goroutine 内向 <code>commandChan</code>（容量 10）发送 <code>"CRASH"</code>，存在自阻塞风险。</li>
+<li><b>兑现结算缺口</b>：手动 <code>handleCashout</code> 只更新 <code>game_bets</code>，<strong>没有给钱包入账</strong>，也未校验投注属于请求用户、未扣预扣税；<code>handlePlaceBet</code> 没有把 <code>AutoCashoutAt</code> 写入投注，自动兑现分支实际上不会被触发。</li>
+</ul></div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section id="db">
+<h2>13. 数据库与迁移</h2>
+<h3>13.1 迁移清单（<code>migrations/</code>）</h3>
+<table>
+<tr><th>版本</th><th>内容</th><th>表</th></tr>
+<tr><td>…0001</td><td>用户</td><td><code>users</code> + 通用 <code>update_updated_at_column()</code> 触发器</td></tr>
+<tr><td>…0002</td><td>钱包与流水</td><td><code>wallets</code>（<code>UNIQUE(user_id,currency)</code>、<code>version</code>）、<code>transactions</code></td></tr>
+<tr><td>…0003</td><td>投注与游戏</td><td><code>bets</code>、<code>bet_selections</code>、<code>games</code>、<code>game_bets</code>、<code>matches</code>、<code>match_markets</code>、<code>match_outcomes</code></td></tr>
+<tr><td>…0004</td><td>M-Pesa 充值</td><td><code>mpesa_deposits</code></td></tr>
+<tr><td>…0005</td><td>Flutterwave 充值</td><td><code>flutterwave_deposits</code></td></tr>
+<tr><td>…0006</td><td>体育投注（含约束与注释）</td><td><code>sport_events</code>、<code>betting_markets</code>、<code>market_outcomes</code>、<code>sport_bets</code>、<code>odds_history</code></td></tr>
+<tr><td>…0007</td><td>通讯</td><td><code>sms_logs</code>、<code>otp_logs</code>、<code>ussd_logs</code>、<code>voice_logs</code>、<code>communication_preferences</code>、<code>communication_templates</code></td></tr>
+</table>
+<h3>13.2 核心 ER 关系</h3>
+<div class="diagram">
+<svg viewBox="0 0 900 330" width="900" role="img">
+  <rect class="box" x="20" y="20" width="150" height="70" rx="8"/><text x="95" y="44" text-anchor="middle" font-weight="700">users</text><text class="mut" x="95" y="62" text-anchor="middle">phone / KYC / 自我排除</text><text class="mut" x="95" y="78" text-anchor="middle">country_code, currency</text>
+  <rect class="box" x="260" y="20" width="150" height="70" rx="8"/><text x="335" y="44" text-anchor="middle" font-weight="700">wallets</text><text class="mut" x="335" y="62" text-anchor="middle">balance / bonus_balance</text><text class="mut" x="335" y="78" text-anchor="middle">version（乐观锁）</text>
+  <rect class="box" x="500" y="20" width="170" height="70" rx="8"/><text x="585" y="44" text-anchor="middle" font-weight="700">transactions</text><text class="mut" x="585" y="62" text-anchor="middle">balance_before/after</text><text class="mut" x="585" y="78" text-anchor="middle">reference / provider / country</text>
+  <path class="ln" d="M170 55 L260 55"/><path class="ln" d="M410 55 L500 55"/>
+  <rect class="box" x="20" y="150" width="150" height="60" rx="8"/><text x="95" y="174" text-anchor="middle" font-weight="700">bets</text><text class="mut" x="95" y="192" text-anchor="middle">stake / odds / tax</text>
+  <rect class="box" x="20" y="250" width="150" height="50" rx="8"/><text x="95" y="270" text-anchor="middle" font-weight="700">bet_selections</text><text class="mut" x="95" y="288" text-anchor="middle">代码未写入</text>
+  <path class="ln" d="M95 90 L95 150"/><path class="ln" d="M95 210 L95 250"/>
+  <rect class="box" x="260" y="150" width="150" height="60" rx="8"/><text x="335" y="174" text-anchor="middle" font-weight="700">games</text><text class="mut" x="335" y="192" text-anchor="middle">seed / hash / crash_point</text>
+  <rect class="box" x="260" y="250" width="150" height="50" rx="8"/><text x="335" y="270" text-anchor="middle" font-weight="700">game_bets</text><text class="mut" x="335" y="288" text-anchor="middle">cashout_at / payout</text>
+  <path class="ln" d="M335 210 L335 250"/><path class="ln dash" d="M170 70 L260 270"/>
+  <rect class="box" x="500" y="150" width="170" height="60" rx="8"/><text x="585" y="174" text-anchor="middle" font-weight="700">sport_events</text><text class="mut" x="585" y="192" text-anchor="middle">→ betting_markets</text>
+  <rect class="box" x="500" y="250" width="170" height="50" rx="8"/><text x="585" y="270" text-anchor="middle" font-weight="700">market_outcomes</text><text class="mut" x="585" y="288" text-anchor="middle">→ sport_bets</text>
+  <path class="ln" d="M585 210 L585 250"/>
+  <rect class="box" x="720" y="150" width="160" height="60" rx="8"/><text x="800" y="174" text-anchor="middle" font-weight="700">mpesa / flutterwave</text><text class="mut" x="800" y="192" text-anchor="middle">_deposits</text>
+  <rect class="box" x="720" y="250" width="160" height="50" rx="8"/><text x="800" y="270" text-anchor="middle" font-weight="700">sms/otp/ussd/voice</text><text class="mut" x="800" y="288" text-anchor="middle">通讯日志</text>
+</svg>
+</div>
+<div class="callout warn"><b class="t">两套并行的体育数据模型</b>
+迁移 0003 的 <code>matches / match_markets / match_outcomes</code>（字符串 ID、<code>DECIMAL(10,3)</code>）与迁移 0006 的 <code>sport_events / betting_markets / market_outcomes / sport_bets</code>（UUID、<code>DECIMAL(10,4)</code> + CHECK 约束）功能重叠；此外 <code>scripts/schema.sql</code> 是更早的一份完整 schema，含 <code>audit_log</code> 表，迁移中并没有它。选定一套并清理另一套将减少后续混乱。</div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section id="infra">
+<h2>14. 基础设施组件</h2>
+
+<h3>14.1 配置（<code>infrastructure/config</code>）</h3>
+<p><code>LoadFromFile(".env")</code> 先 <code>godotenv.Load</code>（文件不存在时忽略），再逐项 <code>getEnv*</code> 读取并回落到默认值。分区：<code>Service / Database / Redis / NATS / Tenant / JWT / Security / MPesa / Flutterwave / Sportradar / SmileID / Tax / Crash / Bet / Logging / Features</code>。<code>ValidateConfig</code>（要求 JWT 密钥非空、端口合法、密码最小长度≥6 等）已实现，<b>但没有任何 main 调用它</b>。</p>
+
+<h3>14.2 Redis 滑动窗口限流（<code>ratelimit/</code>）</h3>
+<p>三个维度：用户 / IP / 全局，分别有独立 key 前缀。核心是一段 Lua 脚本，用 ZSET 保存请求时间戳，原子完成“清理过期 → 计数 → 超限判断 → 记录本次”：</p>
+<pre><code>ZREMRANGEBYSCORE key 0 (window_start-1)
+current = ZCARD key
+if current &gt;= limit then return {0, limit, current, oldest} end
+ZADD key now now ; EXPIRE key window
+return {1, remaining, ...}</code></pre>
+<p>HTTP 中间件按“已登录→按用户；否则→按 IP”选择限额，写 <code>X-RateLimit-Limit/Remaining/Reset</code>，超限返回 429 + <code>Retry-After</code>；Redis 异常时<b>放行</b>。默认值：IP 50/分钟、用户 200/分钟、全局 1000/分钟；wallet/games 等服务则用 <code>SECURITY_RATE_LIMIT_REQUESTS</code>（默认 1000）倍数。</p>
+
+<h3>14.3 代理与真实 IP（<code>proxy_validation.go</code>）</h3>
+<p><code>ProxyValidator</code> 只在请求来自“可信代理 CIDR（含内置 Cloudflare 网段）”时才信任 <code>X-Forwarded-For</code> / <code>X-Real-IP</code>，否则回落到 <code>RemoteAddr</code>，防止通过伪造头绕过限流/地理围栏。</p>
+
+<h3>14.4 事件总线（<code>events/bus.go</code>）</h3>
+<p>封装 NATS：<code>Envelope{ID, Subject, OccurredAt, Producer, Payload}</code>；预定义主题 <code>bet.placed / bet.settled / wallet.credit / wallet.debit / deposit.completed / withdrawal.completed / game.round.ended / kyc.completed</code>；<code>WithJetStream()</code> 可切换为 JetStream 实现至少一次投递。重连策略：无限重连、2 秒间隔。</p>
+
+<h3>14.5 可观测性</h3>
+<ul>
+<li><b>健康检查</b>：<code>/healthz</code>（存活）、<code>/readyz</code>（依赖：Postgres / Redis 检查器，2 秒超时，任一失败返回 503）。</li>
+<li><b>指标</b>：每个服务独立 Registry，含 Go / Process collector；<code>monitoring/prometheus/alerts.yml</code> 与 Grafana / Datadog 面板配置。</li>
+<li><b>日志</b>：<code>slog</code>，JSON 或文本；context 携带 request_id / user_id。</li>
+<li><b>链路追踪</b>：OTel（OTLP HTTP / Jaeger），封装 <code>WithSpan</code> / <code>WithSpanValue[T]</code>；<code>tracing/database.go</code> 提供 DB 追踪封装。</li>
+</ul>
+
+<h3>14.6 其他</h3>
+<table>
+<tr><th>组件</th><th>说明</th></tr>
+<tr><td><code>auth/jwt.go</code></td><td>HS256；Access/Refresh 双 token（<code>user_id / email / country_code / is_verified</code>）；校验时强制 HMAC 算法；<code>RefreshAccessToken</code> 用 refresh token 的 claims 重新签发。</td></tr>
+<tr><td><code>validation/validator.go</code></td><td><code>DecodeJSON</code> 限制 1 MiB 且 <code>DisallowUnknownFields</code>；提供 <code>Required / Email / KenyaPhone / PositiveDecimal / DecimalInRange / In</code> 等校验。</td></tr>
+<tr><td><code>id/snowflake.go</code></td><td>时间驱动的字符串 ID：<code>YYYYmmddHHMMSS + 4位workerID + 3位序列</code>（21 位）；按国家 / 服务类型 / 用户映射 workerID。</td></tr>
+<tr><td><code>server/server.go</code></td><td><code>RunHTTP</code>：ReadHeader 10s / Read 30s / Write 30s / Idle 90s 超时；信号触发后 15 秒优雅停机。</td></tr>
+<tr><td><code>storage/</code></td><td><code>RedisCache</code>（JSON 序列化的通用缓存）与 <code>OddsCache</code>（赛事赔率缓存，TTL 30s / 实时列表 10s）。</td></tr>
+<tr><td><code>websocket/hub.go</code></td><td>Hub 的 register / unregister / broadcast 骨架，发送环节仍是日志占位。</td></tr>
+</table>
+</section>
+
+<!-- ============ 15 ============ -->
+<section id="integrations">
+<h2>15. 外部集成</h2>
+<table>
+<tr><th>集成</th><th>位置</th><th>能力</th><th>备注</th></tr>
+<tr><td>M-Pesa（肯尼亚）</td><td><code>tenant/ke/mpesa.go</code>、<code>http/mpesa_handlers.go</code></td><td>OAuth 取 token；STK Push 充值（密码 = Base64(ShortCode+PassKey+Timestamp)）；B2C 提现；交易状态查询；账户余额查询；回调处理（STK / B2C result / timeout）</td><td>回调 URL 在代码里写死为 <code>https://yourdomain.com/...</code>，且路径与处理器路由不一致；<code>GetMetrics</code> 返回的是假数据</td></tr>
+<tr><td>Flutterwave（尼日利亚 / 加纳）</td><td><code>tenant/ng/</code>、<code>tenant/gh/</code></td><td>创建支付、校验支付、退款（NG）、移动钱包与出款（GH）、Webhook HMAC 签名校验</td><td>响应解析大量使用类型断言（<code>.(string)</code>），异常响应会 panic 风险</td></tr>
+<tr><td>Smile ID（KYC）</td><td><code>infrastructure/kyc/smileid.go</code>、<code>http/kyc_handlers.go</code></td><td><code>VerifyUser</code>、<code>VerifyID</code>；通过后调用 <code>UpdateVerificationStatus</code></td><td>缺少凭证时返回 <code>ErrKYCNotConfigured</code></td></tr>
+<tr><td>Sportradar / Genius Sports</td><td><code>internal/odds/</code></td><td>赛事、联赛、赔率、实时比赛；令牌桶限流；<code>converter.go</code> 转为领域 <code>Match/Market</code></td><td>Engine 服务尚未调用</td></tr>
+<tr><td>Africa's Talking</td><td><code>internal/communications/</code></td><td>短信、OTP、USSD</td><td>—</td></tr>
+</table>
+</section>
+
+<!-- ============ 16 ============ -->
+<section id="modules">
+<h2>16. 扩展业务模块</h2>
+<p>这一层是平台的“功能面”，但整体仍处于骨架阶段：结构、类型和接口较完整，核心逻辑多为 stub 或返回示例数据。</p>
+
+<details open><summary>sports/live：实时投注（<code>LiveBettingService</code>）</summary>
+<p>维护 <code>liveMatches</code> 内存表、赔率更新（10s）、结算（30s）循环；<code>PlaceLiveBet</code> 校验比赛是否存在/被暂停、赔率是否过期，然后保存 <code>SportBet</code> 并发布 <code>live.bet.placed</code>。<b>该服务没有钱包依赖，不会扣款</b>；<code>processSettlements</code>、<code>handleMatchStarted/Ended</code> 仅打日志。</p></details>
+
+<details><summary>sports/edit：改单（<code>EditBetService</code>）</summary>
+<p>规则：仅 PENDING 且下单 5 分钟内、比赛未开始可改；金额变小 → 退差价（<code>BET_REFUND</code>），变大 → 补扣差价；发布 <code>bet.edited</code> 事件。有 7 个测试。</p></details>
+
+<details><summary>jackpots：奖池（<code>JackpotService</code>）</summary>
+<p>创建奖池（日 / 周）、购票、开奖（随机 6 个号码、找中奖票、给中奖者钱包入账、无人中奖则滚存）。<b>开奖使用 <code>math/rand</code>（可预测）</b>，用于有真实奖金的开奖不合适，应换成 <code>crypto/rand</code> 或可验证随机；<code>GetJackpotMetrics</code> 返回写死的数值。</p></details>
+
+<details><summary>virtualsports：虚拟体育</summary>
+<p>内存中保存游戏与赛程；<code>generateTeam / generateOdds / simulateGame</code> 均为占位。状态字符串不一致：创建时用 <code>"SCHEDULED"</code>，但 <code>StartGame / PlaceBet</code> 判断的是 <code>"upcoming"</code>，所以这两个方法永远走不通；下注还用 <code>TransactionTypeWithdrawal</code> 作为类型，也没有保存投注记录。</p></details>
+
+<details><summary>compliance/bclb：肯尼亚 BCLB 合规</summary>
+<p><code>ValidateBetPlacement</code> 按顺序检查：单注上限、串关选项数、日 / 周 / 月累计额、KYC 等级、年龄（含有效期与生日计算）、自我排除、冷静期；产出 <code>ComplianceCheck</code> 与违规列表并发布事件。<code>reporting.go</code> 生成合规报告，规则 / 告警 / 设置的 CRUD 多为 stub。需要注入 <code>UserRepository / BetRepository / TransactionRepository / CoolingOffRepository</code>，目前没有对应实现被装配。</p></details>
+
+<details><summary>admin / transport/http：后台与扩展 HTTP 层</summary>
+<p><code>AdminService</code> 的大盘、用户统计、财务报表 helper 返回示例数据；<code>transport/http</code> 使用标准库 <code>net/http.ServeMux</code>（与 mux 不同）为 admin / compliance / security / live / edit 提供处理器和类型，同样没有被入口装配。</p></details>
+
+<details><summary>security：审计 / 渗透 / GDPR / 负责任博彩</summary>
+<p>四个服务风格一致：<code>Perform…</code> 产出带 ID、评分、建议的报告并发布事件。注意其中的“发现”是写死的示例（如渗透测试里的 “Authentication can be bypassed using SQL injection”），<b>不是对本系统的真实扫描结果</b>，不应当作审计结论使用。</p></details>
+</section>
+
+<!-- ============ 17 ============ -->
+<section id="ops">
+<h2>17. 测试、CI/CD 与运维</h2>
+<h3>17.1 测试</h3>
+<table>
+<tr><th>类型</th><th>位置</th><th>内容</th></tr>
+<tr><td>单元</td><td><code>tax/*_test.go</code>、<code>provably_fair_test.go</code>、<code>odds/engine_test.go</code>、<code>id/snowflake_test.go</code>、<code>validation/validator_test.go</code>、<code>sports/edit/service_test.go</code></td><td>税额边界与安全（溢出、负数、未知国家）、公平算法确定性与验证、赔率引擎（fake provider/cache/bus）、ID 唯一性 …</td></tr>
+<tr><td>并发 / 引擎</td><td><code>games/crash_engine_comprehensive_test.go</code>、<code>middleware/rate_limiter_test.go</code></td><td>Crash：原子兑现的并发 / 边界 / 性能用例（不覆盖“完整一局”的运行）；限流：IP / 用户 / 组合限额、响应头、fail-open 等</td></tr>
+<tr><td>仓储</td><td><code>postgres/wallet_comprehensive_test.go</code>（16 个用例）</td><td>基于 testcontainers 的真实 Postgres：多币种、并发余额更新、乐观锁冲突、版本递增等</td></tr>
+<tr><td>集成 / 契约 / e2e</td><td><code>test/integration</code>、<code>test/contract</code>、<code>test/e2e</code></td><td>钱包集成、API 契约、冒烟（依赖运行中的服务）</td></tr>
+<tr><td>压测</td><td><code>loadtests/k6/*.js</code></td><td>基础、支付、体育投注三类场景</td></tr>
+</table>
+<p>共 14 个测试文件、约 98 个测试函数。</p>
+
+<h3>17.2 CI/CD</h3>
+<ul>
+<li><b>ci.yml</b>：Postgres 15 + Redis 7 服务容器；<code>go mod verify</code> → <code>go vet</code> → golangci-lint → <code>go build</code> → 迁移 → <code>go test -race -covermode=atomic</code>，上传覆盖率。</li>
+<li><b>docker.yml</b>：main 分支与 <code>v*</code> 标签，矩阵构建 5 个服务镜像推送 GHCR（<code>SERVICE</code> 构建参数选择 <code>cmd/&lt;service&gt;</code>）。</li>
+<li><b>security.yml</b>：govulncheck、gosec、CodeQL，push / PR 以及每周一定时运行。</li>
+</ul>
+<h3>17.3 容器与本地依赖</h3>
+<ul>
+<li><b>Dockerfile</b>：<code>golang:1.26-alpine</code> 构建，<code>CGO_ENABLED=0</code>，运行于 <code>distroless/static:nonroot</code>，内含 <code>migrations</code>；MaxMind 数据库下载步骤被注释掉（无 license key 时地理定位仅靠 CDN 头）。</li>
+<li><b>docker-compose.yml</b>：<code>postgres:18-alpine</code>（用户 <code>betting_user</code>）、<code>redis:8-alpine</code>（AOF）、<code>nats:2.10-alpine</code>（<code>-js</code>，监控口 8222），都带健康检查；<b>只提供基础依赖，不包含业务服务</b>。</li>
+<li><b>Makefile</b>：<code>build / vet / lint / test / migrate-* / run-all / docker-build / dev-setup</code>。</li>
+</ul>
+</section>
+
+<!-- ============ 18 ============ -->
+<section id="matrix">
+<h2>18. 实现成熟度矩阵</h2>
+<table>
+<tr><th>模块</th><th>状态</th><th>说明</th></tr>
+<tr><td>钱包原子记账（wallet.Service）</td><td><span class="tag t-ok">已实现 + 测试</span></td><td>FOR UPDATE + 版本号 + 审计流水</td></tr>
+<tr><td>PlaceBet 用例</td><td><span class="tag t-part">已实现，未接入 HTTP</span></td><td>缺 bet_selections 写入、合规校验</td></tr>
+<tr><td>税务引擎</td><td><span class="tag t-ok">已实现 + 测试</span></td><td>仅 KE 税制</td></tr>
+<tr><td>Provably Fair</td><td><span class="tag t-ok">已实现 + 测试</span></td><td>引擎传入空 clientSeed</td></tr>
+<tr><td>Crash 引擎</td><td><span class="tag t-part">逻辑较完整，但未启动且有缺陷</span></td><td>见 §12、§19</td></tr>
+<tr><td>限流 / 健康 / 指标 / 追踪 / 优雅停机</td><td><span class="tag t-ok">已实现</span></td><td>各服务开启程度不一</td></tr>
+<tr><td>JWT 认证与 JWTAuth 中间件</td><td><span class="tag t-lib">库就绪，未挂载</span></td><td>—</td></tr>
+<tr><td>KYC / M-Pesa 回调 / Fairness HTTP</td><td><span class="tag t-lib">库就绪，未挂载</span></td><td>—</td></tr>
+<tr><td>Gateway 业务路由 / 反向代理</td><td><span class="tag t-stub">未实现</span></td><td>—</td></tr>
+<tr><td>Wallet / Engine / Settlement / Games HTTP</td><td><span class="tag t-stub">桩（假数据）</span></td><td>—</td></tr>
+<tr><td>WebSocket 实时推送</td><td><span class="tag t-stub">骨架</span></td><td>Hub 只打日志；gateway 仅握手</td></tr>
+<tr><td>结算（Settlement）</td><td><span class="tag t-stub">TODO</span></td><td>体育 / 实时结算均未实现</td></tr>
+<tr><td>赔率同步（Engine）</td><td><span class="tag t-stub">TODO</span></td><td>客户端已写，未调用</td></tr>
+<tr><td>Flutterwave 适配器</td><td><span class="tag t-part">客户端已写</span></td><td>未接线，断言风险</td></tr>
+<tr><td>BCLB / Admin / Security / Jackpot / Virtual</td><td><span class="tag t-stub">骨架 / 示例数据</span></td><td>未被入口装配</td></tr>
+</table>
+</section>
+
+<!-- ============ 19 ============ -->
+<section id="issues">
+<h2>19. 已发现的问题与风险</h2>
+<p>以下均来自对源码的实际阅读，并给出了定位。严重度是按“上线前必须处理程度”主观划分的。</p>
+<table>
+<tr><th>#</th><th>严重度</th><th>问题</th><th>定位</th></tr>
+<tr><td>1</td><td class="sev s-high">高</td><td>Crash 管理循环 <code>Run</code> 从未被调用，命令/下注/兑现 channel 无人消费，游戏实际不会运行</td><td><code>cmd/games/main.go</code>、<code>crash_engine.go</code></td></tr>
+<tr><td>2</td><td class="sev s-high">高</td><td>手动兑现只改 <code>game_bets</code> 状态，不给钱包入账（玩家损失）；未校验投注归属；未扣预扣税</td><td><code>crash_handlers.go: handleCashout</code>、<code>AtomicCashout</code></td></tr>
+<tr><td>3</td><td class="sev s-high">高</td><td>倍数量纲不一致（线性 1.0+0.1t vs <code>CrashPoint/100</code> vs <code>CrashPoint</code>），崩盘判断错误；<code>tick</code> 双驱动 + 管理 goroutine 内向有界 channel 发送</td><td><code>crash_game_loop.go</code>、<code>crash_helpers.go</code></td></tr>
+<tr><td>4</td><td class="sev s-high">高</td><td>M-Pesa 回调无来源认证；“入账 → MarkCompleted”非原子，重复回调存在重复入账风险（取决于 <code>FindByCheckoutID</code> 是否只返回 pending）；回调 URL 写死为 <code>yourdomain.com</code></td><td><code>mpesa_handlers.go</code>、<code>tenant/ke/mpesa.go</code></td></tr>
+<tr><td>5</td><td class="sev s-high">高</td><td>所有服务 HTTP 为硬编码假数据；<code>/internal/v1/*</code> 内部接口无认证；JWTAuth 未挂载；<code>ValidateConfig</code> 未被调用（JWT 密钥默认空）</td><td><code>infrastructure/http/*_handlers.go</code>、各 <code>main.go</code></td></tr>
+<tr><td>6</td><td class="sev s-mid">中</td><td>Crash 仓储直接改 <code>wallets</code>：不更新 <code>version</code>、不走 <code>wallet.Service</code>；流水国家码硬编码 <code>"US"</code>，币种硬编码 <code>"KES"</code>；入账路径绕过统一审计入口</td><td><code>game_bet_transaction.go</code></td></tr>
+<tr><td>7</td><td class="sev s-mid">中</td><td>环境变量名文档与代码不一致：README/CI 用 <code>DATABASE_*</code>、<code>PORT</code>，<code>.env.example</code> 用 <code>PORT / JWT_EXPIRY / RATE_LIMIT_*</code>，而代码只认 <code>SERVICE_PORT / DB_* / JWT_EXPIRATION_TIME / SECURITY_RATE_LIMIT_*</code>；CI 里的 <code>DATABASE_*</code> 实际不会生效（走默认值）</td><td><code>config/constants.go</code>、<code>.github/workflows/ci.yml</code></td></tr>
+<tr><td>8</td><td class="sev s-mid">中</td><td>国家配置自相矛盾：默认允许国家 <code>KE,UG,TZ,NG,ZA</code>（README 写 KE/NG/GH），税务只有 KE，雪花 ID 映射只有 KE/NG/GH</td><td><code>config.go</code>、<code>tax.go</code>、<code>snowflake.go</code></td></tr>
+<tr><td>9</td><td class="sev s-mid">中</td><td>赔率缓存读取损坏：<code>RedisCache.Get</code> 把 JSON 反序列化为 <code>any</code> 后，<code>OddsCache</code> 用 <code>fmt.Appendf("%v")</code> 再 <code>json.Unmarshal</code>，格式是 Go 的 map 打印而非 JSON，必然失败</td><td><code>storage/odds_cache.go</code></td></tr>
+<tr><td>10</td><td class="sev s-mid">中</td><td>虚拟体育状态字符串不一致导致开始 / 下注永远失败；实时投注不扣款；Jackpot 使用 <code>math/rand</code></td><td><code>virtualsports/service.go</code>、<code>sports/live/service.go</code>、<code>jackpots/service.go</code></td></tr>
+<tr><td>11</td><td class="sev s-mid">中</td><td>CORS 白名单按字面相等比较，默认值 <code>"*"</code> 并不会匹配任何真实 Origin；<code>gateway_handlers.go</code> 里另有一份 <code>Allow-Origin:*</code> 的 CORS 与 <code>CheckOrigin: true</code>，两处不一致且偏宽松</td><td><code>middleware.go</code>、<code>gateway_handlers.go</code></td></tr>
+<tr><td>12</td><td class="sev s-mid">中</td><td>Geolocation 无法解析国家时放行；限流 Redis 故障时放行（fail-open）；对强合规场景应评估是否改为 fail-closed</td><td><code>geolocation.go</code>、<code>rate_limiter.go</code></td></tr>
+<tr><td>13</td><td class="sev s-low">低</td><td>雪花 ID：注释写 3 位序列，实际 mask 为 0x3FF（最大 1023），格式化 <code>%03d</code> 在 ≥1000 时变 4 位，破坏 21 位定长；<code>virtualsports</code> / <code>edit</code> 不在服务映射中，落到默认 9998；时间回拨直接 <code>panic</code>；仅进程内唯一</td><td><code>id/snowflake.go</code></td></tr>
+<tr><td>14</td><td class="sev s-low">低</td><td>庄家优势三处数值不一致（3% / 0.05 / 0.01）；<code>Bet.CalculateTax</code> 与税务引擎重复；<code>Wallet.CanDeposit</code> 在距上次重置超过 24 小时时直接放行，但本身并不重置当日存款计数</td><td><code>provably_fair.go</code>、<code>config</code>、<code>domain/transaction.go</code></td></tr>
+<tr><td>15</td><td class="sev s-low">低</td><td>文档与仓库不符：<code>PROJECT_OVERVIEW.md</code> 提到的 <code>quickstart.sh</code>、<code>web/index.html</code> 不存在；<code>Makefile docker-build</code> 引用的 <code>deployments/&lt;svc&gt;/Dockerfile</code> 不存在（实际只有 <code>deployments/docker/Dockerfile</code> + <code>SERVICE</code> 参数）；README “Implemented/性能指标”缺乏依据</td><td>文档 / <code>Makefile</code></td></tr>
+<tr><td>16</td><td class="sev s-low">低</td><td><code>wallets</code> 有 <code>UNIQUE(user_id, currency)</code>，但 <code>ApplyTx</code> 仅按 <code>user_id</code> 取单行，多币种钱包会出错；<code>WebSocket Hub.GetActivePlayerCount</code> 读取 map 未加锁</td><td>迁移 0002、<code>wallet_transaction.go</code>、<code>hub.go</code></td></tr>
+</table>
+</section>
+
+<!-- ============ 20 ============ -->
+<section id="run">
+<h2>20. 本地运行与配置</h2>
+<h3>20.1 启动依赖与迁移</h3>
+<pre><code># 1) 起 Postgres / Redis / NATS
+docker compose up -d
+
+# 2) 准备 .env（注意使用代码真正识别的变量名，见下表）
+#    compose 里的库账号：betting_user / betting_pass_2026 / betting_db
+
+# 3) 构建并迁移
+make build
+make migrate-up          # ./bin/migrate -dir ./migrations -action up
+
+# 4) 分别以不同端口启动各服务
+SERVICE_PORT=8080 ./bin/gateway
+SERVICE_PORT=8081 ./bin/wallet
+SERVICE_PORT=8082 ./bin/engine
+SERVICE_PORT=8083 ./bin/games
+SERVICE_PORT=8084 ./bin/settlement</code></pre>
+<p>PowerShell 下请改用 <code>$env:SERVICE_PORT=8081; go run ./cmd/wallet</code> 之类写法；<code>make run-all</code> 的 <code>&amp;</code> 后台写法依赖类 Unix shell。</p>
+
+<h3>20.2 实际生效的关键环境变量</h3>
+<table>
+<tr><th>用途</th><th>变量</th><th>默认值</th></tr>
+<tr><td>服务</td><td><code>SERVICE_NAME</code>、<code>SERVICE_ENVIRONMENT</code>、<code>SERVICE_PORT</code></td><td>—、—、8080</td></tr>
+<tr><td>数据库</td><td><code>DB_HOST/PORT/NAME/USER/PASSWORD/SSL_MODE</code>、<code>DB_MAX_OPEN_CONNS</code> …</td><td><code>…/5432/betting_platform/postgres/""/…</code></td></tr>
+<tr><td>Redis</td><td><code>REDIS_HOST/PORT/PASSWORD/DB</code></td><td>localhost / 6379</td></tr>
+<tr><td>NATS</td><td><code>NATS_URL</code></td><td><code>nats://localhost:4222</code></td></tr>
+<tr><td>JWT</td><td><code>JWT_SECRET</code>、<code>JWT_EXPIRATION_TIME</code>、<code>JWT_ISSUER</code>、<code>JWT_REFRESH_TIME</code></td><td>空（需自行设置）</td></tr>
+<tr><td>限流 / CORS</td><td><code>SECURITY_RATE_LIMIT_REQUESTS</code>、<code>SECURITY_RATE_LIMIT_WINDOW</code>、<code>SECURITY_CORS_ALLOWED_ORIGINS</code></td><td>1000 / 1m / <code>*</code></td></tr>
+<tr><td>租户</td><td><code>TENANT_DEFAULT_COUNTRY</code>、<code>TENANT_ALLOWED_COUNTRIES</code></td><td><code>KE</code>、<code>KE,UG,TZ,NG,ZA</code></td></tr>
+<tr><td>M-Pesa</td><td><code>MPESA_CONSUMER_KEY/SECRET</code>、<code>MPESA_SHORT_CODE</code>、<code>MPESA_PASS_KEY</code>、<code>MPESA_ENVIRONMENT</code></td><td>sandbox</td></tr>
+<tr><td>其他</td><td><code>SMILE_ID_*</code>、<code>FLUTTERWAVE_*</code>、<code>SPORTRADAR_*</code>、<code>TAX_*</code>、<code>CRASH_*</code>、<code>BET_*</code>、<code>FEATURE_ENABLE_*</code>、<code>LOGGING_*</code></td><td>见 <code>config/defaults.go</code></td></tr>
+</table>
+<div class="callout"><b class="t">提示</b>地理围栏默认依赖 MaxMind 数据库文件（<code>middleware.DefaultDBPath()</code>），缺失时只打 warn，围栏退化为仅看 <code>CF-IPCountry</code> 头；Gateway 与各服务启动都要求 Redis 可连，games 额外要求 NATS 可连。</div>
+</section>
+
+<!-- ============ 21 ============ -->
+<section id="roadmap">
+<h2>21. 改进路线图建议</h2>
+<ol class="steps">
+<li><b>先让 Crash 跑通</b>：在 games 入口调用 <code>go engine.Run(ctx)</code>；统一倍数模型（建议用指数增长并与 <code>CrashPoint</code> 同量纲）；让 <code>tick</code> 只有一个驱动源；手动兑现改为单事务“标记 + 入账 + 扣预扣税”，统一走 <code>wallet.Service</code>；落地 <code>AutoCashoutAt</code>。</li>
+<li><b>把已有库接线</b>：Gateway 挂载 JWT 认证、PlaceBet、Fairness、KYC、M-Pesa 回调；wallet/engine/settlement 用真实 service 替换硬编码 JSON；<code>/internal/v1/*</code> 加服务间认证（mTLS 或签名令牌）。</li>
+<li><b>配置与安全基线</b>：启动时必须调用 <code>ValidateConfig</code>；统一文档与 <code>.env.example</code> 的变量名；M-Pesa 回调增加来源校验与幂等键；CORS 逻辑支持通配或明确白名单；评估 fail-open 策略。</li>
+<li><b>补齐结算闭环</b>：Settlement 查询待结算投注 → 对比赛果 → 计算派彩与预扣税 → 经 <code>wallet.Service</code> 入账 → 发布 <code>bet.settled</code>；同时写入 <code>bet_selections</code>。</li>
+<li><b>合规前置</b>：在 PlaceBet 前调用 BCLB 服务（限额、冷静期、年龄、KYC）；把 <code>security/*</code> 的示例数据改为真实数据源或显式标注为 mock。</li>
+<li><b>数据模型收敛</b>：合并 <code>matches*</code> 与 <code>sport_*</code> 两套体育表；统一 <code>scripts/schema.sql</code> 与迁移；<code>transactions</code> 的币种 / 国家码不再硬编码。</li>
+<li><b>多国家</b>：为 NG / GH 补充税制与支付接线，并统一允许国家清单。</li>
+<li><b>工程化</b>：修正 Makefile 的 docker-build；增加覆盖 Crash 完整一局与钱包并发的端到端测试；在具备 Go 环境的 CI 上持续跑 <code>go test -race</code>。</li>
+</ol>
+</section>
+
+<footer>
+  文档由对 BettingPlatform 仓库的静态代码分析生成。未执行构建与测试；若需要，可在安装 Go 1.26.2 后运行
+  <code>go build ./... &amp;&amp; go vet ./... &amp;&amp; go test ./...</code> 验证文中结论。
+</footer>
+</main>
+</div>
+</body>
+</html>

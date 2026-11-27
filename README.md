@@ -1,4 +1,4 @@
-# Betting Platform - Production-Ready Architecture
+# BettingPlatform - Production-Ready Architecture
 
 A **Tier-1 betting platform** built for **Kenya, Nigeria, and Ghana** with support for:
 - **Sports Betting** (Single, Multi, System bets)
@@ -52,7 +52,7 @@ A **Tier-1 betting platform** built for **Kenya, Nigeria, and Ghana** with suppo
 ## Project Structure
 
 ```
-betting-platform/
+BettingPlatform/
 |-- cmd/                    # Service entry points
 |   |-- gateway/            # Public-facing API (HTTP + WebSocket)
 |   |-- wallet/             # Balance, deposits, withdrawals
@@ -126,8 +126,8 @@ betting-platform/
 ### 2. Local Development Setup
 ```bash
 # Clone the repository
-git clone https://github.com/nutcas3/lets-bet.git
-cd lets-bet
+git clone https://github.com/kimjoe1689/BettingPlatform.git
+cd BettingPlatform
 
 # Start infrastructure (Postgres, Redis, NATS)
 docker-compose up -d
